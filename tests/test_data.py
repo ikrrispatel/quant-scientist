@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from quant_scientist.data import fingerprint, normalize_market_frame
+from quant_scientist.data import FredClient, fingerprint, normalize_market_frame
 from quant_scientist.domain import ValidationError
 
 
@@ -27,3 +27,20 @@ def test_invalid_ohlc_is_rejected(market_frame: pd.DataFrame) -> None:
     invalid.loc[0, "high"] = invalid.loc[0, "low"] - 1.0
     with pytest.raises(ValidationError, match="high"):
         normalize_market_frame(invalid)
+
+
+def test_fred_adapter_parses_observation_csv(monkeypatch) -> None:
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self):
+            return b"observation_date,DGS10\n2020-01-01,1.5\n2020-01-02,1.6\n"
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    frame, url = FredClient().fetch_series("DGS10", start="2020-01-01")
+    assert frame["value"].tolist() == [1.5, 1.6]
+    assert "DGS10" in url

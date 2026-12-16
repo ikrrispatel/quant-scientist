@@ -14,8 +14,9 @@ from .backtest import run_backtest
 from .data import fingerprint, manifest_for, normalize_market_frame
 from .domain import ResearchSpec, ValidationError
 from .features import build_point_in_time_features, candidate_signal, usable_rows
-from .models import ridge_predict
+from .models import historical_mean_predict, ridge_predict
 from .registry import ExperimentRegistry
+from .robustness import cost_sensitivity, volatility_regime_sensitivity
 from .statistics import (
     benjamini_hochberg,
     hac_mean_test,
@@ -24,7 +25,7 @@ from .statistics import (
     spearman_ic,
 )
 
-CODE_VERSION = "0.1.0"
+CODE_VERSION = "0.2.0"
 
 
 def _json_safe(value: Any) -> Any:
@@ -105,9 +106,16 @@ def _model_result(
     validation_scored["signal"] = validation_prediction
     test_scored = test[["timestamp", "symbol", "target_return"]].copy()
     test_scored["signal"] = test_prediction
+    historical_mean_scored = test[["timestamp", "symbol", "target_return"]].copy()
+    historical_mean_scored["signal"] = historical_mean_predict(train["target_return"], len(test))
     return {
         "model": "ridge",
         "fit_rows": len(train),
+        "historical_mean_baseline": {
+            "test": _metrics_for_signal(
+                historical_mean_scored, historical_mean_scored["signal"], spec
+            )
+        },
         "validation": _metrics_for_signal(validation_scored, validation_scored["signal"], spec),
         "test": _metrics_for_signal(test_scored, test_scored["signal"], spec),
         "preprocessing": "standardization means/scales fit on train only",
@@ -201,6 +209,19 @@ def run_experiment(
                 "The test period is untouched for model selection, but exploratory family statistics are still subject to researcher's protocol.",
                 "Results are historical simulations, not investment advice or a promise of future returns.",
             ],
+        }
+        selected_columns = [
+            "timestamp",
+            "symbol",
+            "target_return",
+            *dict.fromkeys(["realized_vol_20", *spec.predictors]),
+        ]
+        selected_frame = usable.loc[splits["test"].index, selected_columns].copy()
+        selected_frame["signal"] = candidate_signal(selected_frame, selected, seed=spec.seed)
+        result["robustness"] = {
+            "selected_candidate": selected,
+            "cost_sensitivity": cost_sensitivity(selected_frame, spec),
+            "volatility_regimes": volatility_regime_sensitivity(selected_frame, spec),
         }
         safe_result = _json_safe(result)
         registry.complete_run(run_id, safe_result)

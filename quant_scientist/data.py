@@ -183,6 +183,51 @@ class StooqClient:
         raise RuntimeError(f"Stooq download failed for {symbol}: {last_error}") from last_error
 
 
+class FredClient:
+    """Fetch a FRED graph CSV series without requiring an API key."""
+
+    base_url = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+
+    def fetch_series(
+        self,
+        series_id: str,
+        *,
+        start: str | None = None,
+        end: str | None = None,
+        timeout: float = 20.0,
+    ) -> tuple[pd.DataFrame, str]:
+        normalized = series_id.strip().upper()
+        if not normalized.isalnum() or len(normalized) > 32:
+            raise ValidationError("series_id must be alphanumeric and at most 32 characters")
+        query: dict[str, str] = {"id": normalized}
+        if start:
+            query["cosd"] = start
+        if end:
+            query["coed"] = end
+        url = f"{self.base_url}?{urllib.parse.urlencode(query)}"
+        request = urllib.request.Request(url, headers={"User-Agent": "QuantScientist/0.1 research"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = response.read()
+        except Exception as exc:
+            raise RuntimeError(f"FRED download failed for {normalized}: {exc}") from exc
+        if len(payload) > 32 * 1024 * 1024:
+            raise ValidationError("FRED response exceeds 32 MiB safety limit")
+        raw = pd.read_csv(io.BytesIO(payload))
+        if "observation_date" not in raw or normalized not in raw:
+            raise ValidationError("FRED response did not contain the requested series")
+        result = pd.DataFrame(
+            {
+                "timestamp": pd.to_datetime(
+                    raw["observation_date"], utc=True, errors="coerce"
+                ).dt.normalize(),
+                "series_id": normalized,
+                "value": pd.to_numeric(raw[normalized], errors="coerce"),
+            }
+        )
+        return result.dropna(subset=["timestamp"]).reset_index(drop=True), url
+
+
 def fetch_stooq_to_parquet(
     symbols: list[str],
     *,

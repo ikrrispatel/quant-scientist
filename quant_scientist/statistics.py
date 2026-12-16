@@ -20,7 +20,7 @@ def _pairs(x: Iterable[float], y: Iterable[float]) -> tuple[np.ndarray, np.ndarr
 
 def pearson_ic(x: Iterable[float], y: Iterable[float]) -> tuple[float, float, int]:
     left, right = _pairs(x, y)
-    if len(left) < 3 or np.std(left) == 0 or np.std(right) == 0:
+    if len(left) < 3 or np.isclose(np.std(left), 0.0) or np.isclose(np.std(right), 0.0):
         return float("nan"), float("nan"), len(left)
     result = stats.pearsonr(left, right)
     return float(result.statistic), float(result.pvalue), len(left)
@@ -28,7 +28,7 @@ def pearson_ic(x: Iterable[float], y: Iterable[float]) -> tuple[float, float, in
 
 def spearman_ic(x: Iterable[float], y: Iterable[float]) -> tuple[float, float, int]:
     left, right = _pairs(x, y)
-    if len(left) < 3:
+    if len(left) < 3 or np.isclose(np.std(left), 0.0) or np.isclose(np.std(right), 0.0):
         return float("nan"), float("nan"), len(left)
     result = stats.spearmanr(left, right)
     return float(result.statistic), float(result.pvalue), len(left)
