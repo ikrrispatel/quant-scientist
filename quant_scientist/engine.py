@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
@@ -42,17 +43,59 @@ def _json_safe(value: Any) -> Any:
     return value
 
 
-def _run_id(spec: ResearchSpec, dataset_hash: str) -> str:
-    material = f"{CODE_VERSION}:{spec.config_hash()}:{dataset_hash}".encode()
+def _code_fingerprint() -> str:
+    digest = hashlib.sha256()
+    for path in sorted(Path(__file__).parent.glob("*.py")):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _run_id(
+    spec: ResearchSpec,
+    dataset_hash: str,
+    *,
+    source: str,
+    source_url: str,
+    license_note: str,
+    adjusted_prices: bool,
+) -> str:
+    material = json.dumps(
+        {
+            "code_fingerprint": _code_fingerprint(),
+            "code_version": CODE_VERSION,
+            "spec_hash": spec.config_hash(),
+            "dataset_hash": dataset_hash,
+            "source": source,
+            "source_url": source_url,
+            "license_note": license_note,
+            "adjusted_prices": adjusted_prices,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
     return hashlib.sha256(material).hexdigest()[:20]
 
 
 def _split(data: pd.DataFrame, spec: ResearchSpec) -> dict[str, pd.DataFrame]:
     dates = data["timestamp"].dt.date.astype(str)
+    execution_dates = data["execution_timestamp"].dt.date.astype(str)
     return {
-        "train": data[dates < spec.validation_start].copy(),
-        "validation": data[(dates >= spec.validation_start) & (dates < spec.test_start)].copy(),
-        "test": data[(dates >= spec.test_start) & (dates <= spec.test_end)].copy(),
+        "train": data[
+            (dates >= spec.train_start) & (execution_dates < spec.validation_start)
+        ].copy(),
+        "validation": data[
+            (dates >= spec.validation_start)
+            & (dates < spec.test_start)
+            & (execution_dates >= spec.validation_start)
+            & (execution_dates < spec.test_start)
+        ].copy(),
+        "test": data[
+            (dates >= spec.test_start)
+            & (dates <= spec.test_end)
+            & (execution_dates >= spec.test_start)
+            & (execution_dates <= spec.test_end)
+        ].copy(),
     }
 
 
@@ -74,12 +117,28 @@ def _metrics_for_signal(
     )
     bootstrap = moving_block_bootstrap_mean(backtest.returns["net_return"], seed=spec.seed)
     hac = hac_mean_test(backtest.returns["net_return"])
+    daily_ic: list[float] = []
+    for _, group in clean.groupby("timestamp", sort=True):
+        if len(group) < 3:
+            continue
+        correlation, _, _ = pearson_ic(group["signal"], group["target_return"])
+        if np.isfinite(correlation):
+            daily_ic.append(correlation)
+    if len(daily_ic) >= 3:
+        dependence_aware = hac_mean_test(daily_ic)
+        inference_unit = "date-level cross-sectional Pearson IC"
+    else:
+        dependence_aware = hac
+        inference_unit = "daily portfolio net return fallback"
     return {
         "n": n,
         "pearson_ic": pearson,
         "pearson_p_value": pearson_p,
         "spearman_ic": spearman,
         "spearman_p_value": spearman_p,
+        "dependence_aware_p_value": dependence_aware["p_value"],
+        "dependence_aware_inference": inference_unit,
+        "daily_ic_observations": len(daily_ic),
         "bootstrap_net_return": bootstrap,
         "hac_net_return": hac,
         "backtest": backtest.metrics,
@@ -133,12 +192,42 @@ def run_experiment(
 ) -> dict[str, Any]:
     """Run candidate signals and a ridge baseline with an untouched test period."""
 
-    data = normalize_market_frame(frame)
+    data = normalize_market_frame(
+        frame, adjusted_prices=bool(frame.attrs.get("adjusted_prices", False))
+    )
+    inherited_manifest = dict(data.attrs.get("manifest", {}))
+    if source == "local" and inherited_manifest:
+        source = str(inherited_manifest["source"])
+        source_url = str(inherited_manifest["source_url"])
+        license_note = str(inherited_manifest["license_note"])
+    adjusted_prices = bool(data.attrs.get("adjusted_prices", False))
+    if inherited_manifest and inherited_manifest.get("sha256") != fingerprint(data):
+        raise ValidationError("dataset manifest checksum does not match the loaded dataset")
+    available_symbols = set(data["symbol"].unique())
+    requested_symbols = set(spec.research_universe)
+    missing_symbols = sorted(requested_symbols - available_symbols)
+    if missing_symbols:
+        raise ValidationError(
+            f"research universe symbols absent from dataset: {', '.join(missing_symbols)}"
+        )
+    data = data[data["symbol"].isin(requested_symbols)].copy()
+    data.attrs["adjusted_prices"] = adjusted_prices
+    if inherited_manifest:
+        data.attrs["manifest"] = inherited_manifest
     dataset_hash = fingerprint(data)
-    run_id = _run_id(spec, dataset_hash)
+    run_id = _run_id(
+        spec,
+        dataset_hash,
+        source=source,
+        source_url=source_url,
+        license_note=license_note,
+        adjusted_prices=adjusted_prices,
+    )
     existing = registry.start_run(run_id, spec.config_hash(), spec.to_dict(), dataset_hash)
     if existing and existing["status"] == "completed" and existing["result_json"]:
         return cast(dict[str, Any], json.loads(existing["result_json"]))
+    if existing and existing["status"] == "running":
+        raise ValidationError(f"experiment {run_id} is already running")
     try:
         features = build_point_in_time_features(data, horizon=spec.prediction_horizon)
         usable = usable_rows(features, spec.predictors)
@@ -176,7 +265,7 @@ def run_experiment(
         selected = completed[int(np.nanargmax(np.asarray(validation_scores, dtype=float)))][
             "candidate"
         ]
-        p_values = [float(item["test"]["pearson_p_value"]) for item in completed]
+        p_values = [float(item["test"]["dependence_aware_p_value"]) for item in completed]
         finite_p = [value if np.isfinite(value) else 1.0 for value in p_values]
         fdr = benjamini_hochberg(finite_p, q=spec.significance_level)
         for item, adjusted, rejected in zip(
@@ -198,7 +287,9 @@ def run_experiment(
                 "method": "Benjamini-Hochberg",
                 "q": spec.significance_level,
                 "family_size": len(completed),
+                "p_value_source": "dependence-aware candidate inference",
             },
+            "code_fingerprint": _code_fingerprint(),
             "ridge": _model_result(splits, list(spec.predictors), spec),
             "negative_controls": [
                 item["candidate"] for item in completed if "control" in item["candidate"]
@@ -217,7 +308,8 @@ def run_experiment(
             *dict.fromkeys(["realized_vol_20", *spec.predictors]),
         ]
         selected_frame = usable.loc[splits["test"].index, selected_columns].copy()
-        selected_frame["signal"] = candidate_signal(selected_frame, selected, seed=spec.seed)
+        selected_signals = candidate_signal(usable, selected, seed=spec.seed)
+        selected_frame["signal"] = selected_signals.loc[selected_frame.index]
         result["robustness"] = {
             "selected_candidate": selected,
             "cost_sensitivity": cost_sensitivity(selected_frame, spec),

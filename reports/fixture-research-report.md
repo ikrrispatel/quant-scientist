@@ -10,7 +10,7 @@ Selected by validation-period net Sharpe: `mean_reversion_5`. Held-out results a
 
 ## Provenance
 
-- Experiment: `54123051b8028270f63e`
+- Experiment: `646341770814d1ff66c0`
 - Spec SHA-256: `55834cfb896beafab77e227c5abfcbb3fe71266ca2568557afe0f23574034394`
 - Dataset: synthetic-fixture (960 rows; 2018-01-01 to 2019-03-22)
 - Dataset SHA-256: `b2819ff1721a96eccf0ae7c9ea2fc0a988c6342ec45f00183d6ee6ca4f192abf`
@@ -19,8 +19,8 @@ Selected by validation-period net Sharpe: `mean_reversion_5`. Held-out results a
 
 ## Design
 
-- Train rows: 396
-- Validation rows: 198
+- Train rows: 393
+- Validation rows: 195
 - Held-out test rows: 303
 - Signal availability: close of day t
 - Execution approximation: next-session open-to-close return
@@ -30,17 +30,17 @@ Selected by validation-period net Sharpe: `mean_reversion_5`. Held-out results a
 
 | Candidate | Validation Sharpe | Test Sharpe | Test Pearson IC | FDR-adjusted p | FDR reject | Test max drawdown |
 |---|---:|---:|---:|---:|---|---:|
-| momentum_5 | -3.94567 | -0.0624434 | 0.0219348 | 0.703735 | False | -0.0537833 |
-| mean_reversion_5 | 1.46735 | -1.58666 | -0.0219348 | 0.703735 | False | -0.0875551 |
-| trend_combo | -1.17763 | 1.45254 | 0.0369374 | 0.703735 | False | -0.023158 |
-| random_control | -0.116944 | 0.294883 | 0.0244616 | 0.703735 | False | -0.044543 |
+| momentum_5 | -4.02899 | -0.0624434 | 0.0219348 | 0.67989 | False | -0.0537833 |
+| mean_reversion_5 | 1.58109 | -1.58666 | -0.0219348 | 0.67989 | False | -0.0875551 |
+| trend_combo | -1.2335 | 1.45254 | 0.0369374 | 0.509803 | False | -0.023158 |
+| random_control | -0.175492 | 0.294883 | 0.0244616 | 0.509803 | False | -0.044543 |
 
 ## Model comparison
 
-Ridge fit rows: 396; preprocessing: standardization means/scales fit on train only.
+Ridge fit rows: 393; preprocessing: standardization means/scales fit on train only.
 
-- Validation Sharpe: `-0.654052`
-- Held-out Sharpe: `-0.649453`
+- Validation Sharpe: `-1.46059`
+- Held-out Sharpe: `-0.574532`
 - Held-out max drawdown: `-0.0439278`
 - Historical-mean baseline held-out Sharpe: `0.872541`
 

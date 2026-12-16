@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import time
 import urllib.parse
 import urllib.request
@@ -13,11 +14,15 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as parquet
 
 from .domain import DatasetManifest, ValidationError
 
 REQUIRED_COLUMNS = ("timestamp", "symbol", "open", "high", "low", "close", "volume")
 PRICE_COLUMNS = ("open", "high", "low", "close")
+MAX_FILE_BYTES = 512 * 1024 * 1024
+MAX_ROWS = 5_000_000
+CSV_CHUNK_ROWS = 100_000
 
 
 def normalize_market_frame(frame: pd.DataFrame, *, adjusted_prices: bool = False) -> pd.DataFrame:
@@ -75,14 +80,16 @@ def load_csv(path: str | Path, *, symbol: str | None = None) -> pd.DataFrame:
     """Load a local CSV and normalize it; a single-symbol file may omit symbol."""
 
     path_obj = Path(path)
-    if path_obj.stat().st_size > 512 * 1024 * 1024:
+    if path_obj.stat().st_size > MAX_FILE_BYTES:
         raise ValidationError("CSV exceeds the 512 MiB safety limit")
-    data = pd.read_csv(path_obj)
+    data = _read_csv_bounded(path_obj)
     if "symbol" not in {column.lower() for column in data.columns}:
         if symbol is None:
             raise ValidationError("single-symbol CSV requires --symbol or a symbol column")
         data["symbol"] = symbol
-    return normalize_market_frame(data)
+    normalized = normalize_market_frame(data)
+    _attach_sidecar(normalized, path_obj)
+    return normalized
 
 
 def canonical_bytes(frame: pd.DataFrame) -> bytes:
@@ -130,17 +137,62 @@ def save_parquet(frame: pd.DataFrame, path: str | Path) -> DatasetManifest:
     path_obj = Path(path)
     path_obj.parent.mkdir(parents=True, exist_ok=True)
     data.to_parquet(path_obj, index=False)
-    return manifest_for(
+    manifest = manifest_for(
         data,
         source="local-parquet",
         source_url=str(path_obj),
         license_note="Inherited from the source recorded by the downloader; inspect before redistribution.",
         adjusted_prices=bool(data.attrs.get("adjusted_prices", False)),
     )
+    _write_manifest(path_obj, manifest)
+    return manifest
 
 
 def load_parquet(path: str | Path) -> pd.DataFrame:
-    return normalize_market_frame(pd.read_parquet(path))
+    path_obj = Path(path)
+    if path_obj.stat().st_size > MAX_FILE_BYTES:
+        raise ValidationError("Parquet exceeds the 512 MiB safety limit")
+    metadata = parquet.ParquetFile(path_obj).metadata
+    if metadata is None or metadata.num_rows > MAX_ROWS:
+        raise ValidationError("Parquet exceeds the 5,000,000 row safety limit")
+    normalized = normalize_market_frame(pd.read_parquet(path_obj, columns=list(REQUIRED_COLUMNS)))
+    _attach_sidecar(normalized, path_obj)
+    return normalized
+
+
+def _read_csv_bounded(source: Any) -> pd.DataFrame:
+    chunks: list[pd.DataFrame] = []
+    rows = 0
+    for chunk in pd.read_csv(source, chunksize=CSV_CHUNK_ROWS):
+        rows += len(chunk)
+        if rows > MAX_ROWS:
+            raise ValidationError("CSV exceeds the 5,000,000 row safety limit")
+        chunks.append(chunk)
+    return pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame()
+
+
+def _write_manifest(path: Path, manifest: DatasetManifest) -> None:
+    sidecar = Path(f"{path}.manifest.json")
+    sidecar.write_text(
+        json.dumps(manifest.to_dict(), indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
+def _attach_sidecar(frame: pd.DataFrame, path: Path) -> None:
+    sidecar = Path(f"{path}.manifest.json")
+    if not sidecar.is_file():
+        return
+    if sidecar.stat().st_size > 1_000_000:
+        raise ValidationError("dataset manifest exceeds the 1 MiB safety limit")
+    try:
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValidationError("dataset manifest is not valid JSON") from exc
+    required = {"source", "source_url", "retrieved_at", "sha256", "license_note", "adjusted_prices"}
+    if not isinstance(payload, dict) or not required.issubset(payload):
+        raise ValidationError("dataset manifest is missing required provenance fields")
+    frame.attrs["manifest"] = payload
+    frame.attrs["adjusted_prices"] = bool(payload["adjusted_prices"])
 
 
 class StooqClient:
@@ -173,7 +225,7 @@ class StooqClient:
                     payload = response.read(64 * 1024 * 1024 + 1)
                 if len(payload) > 64 * 1024 * 1024:
                     raise ValidationError("provider response exceeds 64 MiB safety limit")
-                parsed = pd.read_csv(io.BytesIO(payload))
+                parsed = _read_csv_bounded(io.BytesIO(payload))
                 parsed["symbol"] = symbol
                 return normalize_market_frame(parsed), url
             except Exception as exc:  # provider failures are recorded by the caller
@@ -208,12 +260,12 @@ class FredClient:
         request = urllib.request.Request(url, headers={"User-Agent": "QuantScientist/0.1 research"})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                payload = response.read()
+                payload = response.read(32 * 1024 * 1024 + 1)
         except Exception as exc:
             raise RuntimeError(f"FRED download failed for {normalized}: {exc}") from exc
         if len(payload) > 32 * 1024 * 1024:
             raise ValidationError("FRED response exceeds 32 MiB safety limit")
-        raw = pd.read_csv(io.BytesIO(payload))
+        raw = _read_csv_bounded(io.BytesIO(payload))
         if "observation_date" not in raw or normalized not in raw:
             raise ValidationError("FRED response did not contain the requested series")
         result = pd.DataFrame(
@@ -235,8 +287,8 @@ def fetch_stooq_to_parquet(
     start: str | None = None,
     end: str | None = None,
 ) -> DatasetManifest:
-    if not symbols or len(symbols) > 64:
-        raise ValidationError("symbols must contain between 1 and 64 values")
+    if not symbols or len(symbols) > 16:
+        raise ValidationError("symbols must contain between 1 and 16 values")
     client = StooqClient()
     frames: list[pd.DataFrame] = []
     urls: list[str] = []
@@ -244,16 +296,20 @@ def fetch_stooq_to_parquet(
         frame, url = client.fetch(symbol, start=start, end=end)
         frames.append(frame)
         urls.append(url)
+        if sum(len(item) for item in frames) > MAX_ROWS:
+            raise ValidationError("combined provider data exceeds the 5,000,000 row safety limit")
     combined = normalize_market_frame(pd.concat(frames, ignore_index=True))
     path = Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
     combined.to_parquet(path, index=False)
-    return manifest_for(
+    manifest = manifest_for(
         combined,
         source="stooq",
         source_url=", ".join(urls),
         license_note="Provider data is not bundled or redistributed; review current Stooq terms before use.",
     )
+    _write_manifest(path, manifest)
+    return manifest
 
 
 def frame_from_records(records: list[dict[str, Any]]) -> pd.DataFrame:

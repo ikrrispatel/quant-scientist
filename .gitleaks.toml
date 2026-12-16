@@ -1,0 +1,8 @@
+title = "QuantScientist Gitleaks configuration"
+
+[[allowlists]]
+description = "Generated Graphify cache is ignored and may contain high-entropy index values"
+paths = [
+  '''(^|/)graphify-out/''',
+  '''(^|/)\.venv/'''
+]

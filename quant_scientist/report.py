@@ -72,6 +72,25 @@ def render_report(result: dict[str, Any]) -> str:
             f"- Validation Sharpe: `{_number(ridge['validation']['backtest'].get('sharpe'))}`",
             f"- Held-out Sharpe: `{_number(ridge['test']['backtest'].get('sharpe'))}`",
             f"- Held-out max drawdown: `{_number(ridge['test']['backtest'].get('max_drawdown'))}`",
+            f"- Historical-mean baseline held-out Sharpe: `{_number(ridge['historical_mean_baseline']['test']['backtest'].get('sharpe'))}`",
+            "",
+            "## Robustness",
+            "",
+            "The selected candidate is held fixed while costs and volatility regimes vary.",
+            "",
+            "| Cost multiplier | Net return total | Sharpe | Max drawdown |",
+            "|---:|---:|---:|---:|",
+        ]
+    )
+    for sensitivity in result["robustness"]["cost_sensitivity"]:
+        metrics = sensitivity["metrics"]
+        lines.append(
+            f"| {_number(sensitivity['cost_multiplier'])} | {_number(metrics.get('net_return_total'))} | {_number(metrics.get('sharpe'))} | {_number(metrics.get('max_drawdown'))} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"Volatility regime result: `{result['robustness']['volatility_regimes']['status']}`.",
             "",
             "## Negative findings and limitations",
             "",

@@ -1,9 +1,100 @@
 {
-  "stage": "mvp",
-  "domain": "classify-before-implementation",
-  "complexity": "focused",
-  "acceptance_criteria": [],
-  "evidence": {},
+  "stage": "portfolio",
+  "domain": "quantitative research",
+  "complexity": "flagship",
+  "acceptance_criteria": [
+    {
+      "id": "hypothesis-to-report",
+      "description": "A typed research specification produces an inspectable Markdown and JSON report with provenance, held-out results, baselines, robustness, and limitations.",
+      "status": "pass",
+      "evidence": ["examples/hypothesis.json", "reports/fixture-research-report.md", "reports/fixture-research-report.json"]
+    },
+    {
+      "id": "point-in-time-validation",
+      "description": "Features, execution timestamps, chronological partitions, and requested universes are validated without test-period retuning.",
+      "status": "pass",
+      "evidence": ["quant_scientist/features.py", "quant_scientist/engine.py", "tests/test_engine.py"]
+    },
+    {
+      "id": "statistical-rigor",
+      "description": "Candidate evaluation includes information coefficients, block bootstrap, dependence-aware inference, and Benjamini-Hochberg correction.",
+      "status": "pass",
+      "evidence": ["quant_scientist/statistics.py", "quant_scientist/engine.py", "reports/fixture-research-report.json"]
+    },
+    {
+      "id": "research-memory",
+      "description": "SQLite persistence records immutable run identity, append-only candidate attempts, failures, and deterministic reruns.",
+      "status": "pass",
+      "evidence": ["quant_scientist/registry.py", "tests/test_registry.py", "tests/test_engine.py"]
+    },
+    {
+      "id": "negative-results-and-robustness",
+      "description": "Negative controls, model baselines, cost sensitivity, volatility regimes, and limitations are reported explicitly.",
+      "status": "pass",
+      "evidence": ["quant_scientist/robustness.py", "reports/fixture-research-report.md", "tests/test_engine.py"]
+    },
+    {
+      "id": "secure-reproducible-delivery",
+      "description": "The project has reproducible dependencies, tests, local security rules, CI, benchmark evidence, and independent review remediation.",
+      "status": "pass",
+      "evidence": ["uv.lock", ".github/workflows/ci.yml", "reports/security-scan.md", "reports/independent-review.md"]
+    }
+  ],
+  "evidence": {
+    "reference_analysis": {
+      "status": "pass",
+      "evidence": ["references/REFERENCE_ANALYSIS.md"],
+      "result": "Reviewed selected research-system, quant, statistics, and data-tool references with an explicit improvement matrix."
+    },
+    "license_review": {
+      "status": "pass",
+      "evidence": ["references/LICENSE_REVIEW.md"],
+      "result": "Recorded licenses, attribution requirements, source availability, and reuse boundaries; no third-party code was copied."
+    },
+    "dependencies": {
+      "status": "pass",
+      "evidence": ["pyproject.toml", "uv.lock"],
+      "result": "Runtime and development dependencies are explicit and lockable with uv."
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": ["tests", "coverage.xml"],
+      "result": "Focused and integration tests pass; property tests cover normalization and numerical invariants."
+    },
+    "security": {
+      "status": "pass",
+      "evidence": ["reports/security-scan.md", "semgrep.yml"],
+      "result": "Gitleaks, Trivy, and repository-local Semgrep evidence are recorded; no credential or dependency finding was accepted as hidden."
+    },
+    "benchmarks": {
+      "status": "pass",
+      "evidence": ["benchmarks/benchmark.py", "reports/benchmark.md"],
+      "result": "A reproducible synthetic benchmark records workload, host, and measured feature/backtest timings without a production-capacity claim."
+    },
+    "review": {
+      "status": "pass",
+      "evidence": ["reports/independent-review.md"],
+      "result": "Independent review findings were remediated and residual research limitations are explicit."
+    },
+    "documentation": {
+      "status": "pass",
+      "evidence": ["README.md", "docs/ARCHITECTURE.md", "docs/USAGE.md", "docs/WORKING_PAPER.md"],
+      "result": "Architecture, usage, research protocol, provenance, and limitations are documented."
+    },
+    "ci": {
+      "status": "pass",
+      "evidence": [".github/workflows/ci.yml"],
+      "result": "CI runs tests, lint, formatting, typing, fixture smoke, Gitleaks, local Semgrep, and Trivy filesystem scanning."
+    },
+    "domain_validation": {
+      "status": "pass",
+      "evidence": ["reports/fixture-research-report.md", "reports/data-access.md", "tests/test_engine.py"],
+      "result": "The deterministic synthetic fixture exercises the full research workflow; external data-access limitations are documented."
+    }
+  },
   "critical_findings": [],
-  "publication_approval": {"status": "pending"}
+  "publication_approval": {
+    "status": "pending",
+    "record": "reports/release-readiness.md"
+  }
 }

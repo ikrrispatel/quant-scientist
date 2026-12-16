@@ -36,13 +36,13 @@ class ExperimentRegistry:
                 error TEXT
             );
             CREATE TABLE IF NOT EXISTS attempts (
+                attempt_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id TEXT NOT NULL REFERENCES experiments(run_id),
                 candidate TEXT NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('completed', 'failed')),
                 result_json TEXT,
                 error TEXT,
-                recorded_at TEXT NOT NULL,
-                PRIMARY KEY (run_id, candidate)
+                recorded_at TEXT NOT NULL
             );
             """
         )
@@ -60,17 +60,29 @@ class ExperimentRegistry:
     def start_run(
         self, run_id: str, config_hash: str, config: dict[str, Any], dataset_hash: str
     ) -> dict[str, Any] | None:
-        existing = self.connection.execute(
-            "SELECT * FROM experiments WHERE run_id = ?", (run_id,)
-        ).fetchone()
-        if existing is not None:
-            return dict(existing)
-        self.connection.execute(
-            "INSERT INTO experiments(run_id, config_hash, config_json, dataset_hash, status, started_at) VALUES (?, ?, ?, ?, 'running', ?)",
-            (run_id, config_hash, json.dumps(config, sort_keys=True), dataset_hash, _now()),
-        )
-        self.connection.commit()
-        return None
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            existing = self.connection.execute(
+                "SELECT * FROM experiments WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if existing is not None:
+                row = dict(existing)
+                if row["status"] == "failed":
+                    self.connection.execute(
+                        "UPDATE experiments SET status = 'running', started_at = ?, completed_at = NULL, result_json = NULL, error = NULL WHERE run_id = ?",
+                        (_now(), run_id),
+                    )
+                self.connection.commit()
+                return row
+            self.connection.execute(
+                "INSERT INTO experiments(run_id, config_hash, config_json, dataset_hash, status, started_at) VALUES (?, ?, ?, ?, 'running', ?)",
+                (run_id, config_hash, json.dumps(config, sort_keys=True), dataset_hash, _now()),
+            )
+            self.connection.commit()
+            return None
+        except Exception:
+            self.connection.rollback()
+            raise
 
     def record_attempt(
         self,
@@ -82,7 +94,7 @@ class ExperimentRegistry:
         error: str | None = None,
     ) -> None:
         self.connection.execute(
-            "INSERT OR REPLACE INTO attempts(run_id, candidate, status, result_json, error, recorded_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO attempts(run_id, candidate, status, result_json, error, recorded_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 run_id,
                 candidate,
@@ -93,6 +105,14 @@ class ExperimentRegistry:
             ),
         )
         self.connection.commit()
+
+    def list_attempts(self, run_id: str) -> list[dict[str, Any]]:
+        return [
+            dict(row)
+            for row in self.connection.execute(
+                "SELECT * FROM attempts WHERE run_id = ? ORDER BY attempt_id", (run_id,)
+            )
+        ]
 
     def complete_run(self, run_id: str, result: dict[str, Any]) -> None:
         self.connection.execute(
