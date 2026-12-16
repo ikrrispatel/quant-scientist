@@ -28,7 +28,7 @@ do not create work to fill a contribution target.
 | M19 | Documentation and architecture guide | yes | `README.md`, `docs/ARCHITECTURE.md`, `docs/WORKING_PAPER.md`, `reports/resume-evidence.md` | `e4aae7b` | committed | shared: documentation and verified fixture evidence ship together |
 | M20 | CI/CD and release automation | yes | `.github/workflows/ci.yml` | `e4aae7b` | committed | shared: CI and security enforcement ship together |
 | M21 | Independent review remediation | yes | `reports/independent-review.md` | `5300c5a` | committed | shared: scientific, persistence, resource, and CI remediation are reviewed together |
-| M22 | Release preparation and publication evidence | yes | `.projectforge/quality.json`, `reports/release-readiness.md` |  | planned |
+| M22 | Release preparation and publication evidence | yes | `.projectforge/quality.json`, `reports/release-readiness.md` | `920a09f` | committed | release evidence records portfolio readiness and safe publication deferral |
 
 ## Commit contract
 
