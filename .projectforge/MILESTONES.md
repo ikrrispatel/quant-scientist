@@ -5,7 +5,7 @@ each row `not_applicable`, `planned`, `in_progress`, `validated`, `committed`,
 or `blocked`. Select only milestones justified by this project's actual scope;
 do not create work to fill a contribution target.
 
-| ID | Milestone | Applicability rationale | Validation command/evidence | Commit | Status | Commit rationale |
+| ID | Milestone | Applicable | Validation command/evidence | Commit | Status | Commit rationale |
 |---|---|---|---|---|---|---|
 | M01 | Architecture and specification | yes | `references/REFERENCE_ANALYSIS.md`, `references/LICENSE_REVIEW.md`, `.projectforge/PLAN.md` | `d0cf3a5` | committed | shared: scope docs and reference analysis are inseparable |
 | M02 | Core data structures | yes | `tests/test_domain.py` (`21 passed` full kernel run) | `75e83e0` | committed |
