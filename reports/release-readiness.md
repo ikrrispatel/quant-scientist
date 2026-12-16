@@ -25,6 +25,7 @@ experiment registry.
 | Benchmark | `uv run python benchmarks/benchmark.py --output reports/benchmark.md` | PASS — 40,000 synthetic rows; feature construction 0.014089s; backtest 0.081938s |
 | Independent review | `reports/independent-review.md` | PASS — high and critical implementation findings remediated |
 | Portfolio manifest | `python3 ../../scripts/validate_quality_manifest.py . --stage portfolio` | PASS |
+| ProjectForge portfolio gate | `scripts/project_quality_gate.sh projects/quant-scientist --stage portfolio` | PASS — `quality_gate_failures=0` |
 
 The generated fixture report selected `mean_reversion_5` on validation but it
 did not survive the held-out test period; no candidate passed the 0.05 FDR
