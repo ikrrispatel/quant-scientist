@@ -1,0 +1,23 @@
+rules:
+  - id: quant-scientist-no-dynamic-python
+    languages: [python]
+    message: "Do not execute dynamic Python from research configuration or model output."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+          - pattern: __import__(...)
+  - id: quant-scientist-no-shell-subprocess
+    languages: [python]
+    message: "The research kernel must not spawn arbitrary shell commands."
+    severity: ERROR
+    pattern: subprocess.$FUNC(...)
+  - id: quant-scientist-no-unsafe-pickle
+    languages: [python]
+    message: "Do not load untrusted model artifacts with pickle."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: pickle.load(...)
+          - pattern: pickle.loads(...)

@@ -1,0 +1,35 @@
+name: quality
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      - run: uv run pytest -q --cov=quant_scientist --cov-report=term-missing
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy quant_scientist
+      - run: uv run python examples/make_fixture.py --output /tmp/quant-scientist-fixture.csv
+      - run: uv run qs run --data /tmp/quant-scientist-fixture.csv --spec examples/hypothesis.json --registry /tmp/quant-scientist.sqlite3 --output /tmp/quant-scientist-report.md --source synthetic-fixture
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: semgrep/semgrep-action@v1
+        with:
+          config: p/python.security
