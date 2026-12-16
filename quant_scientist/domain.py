@@ -82,6 +82,10 @@ class ResearchSpec:
         for field_name, value in required_text.items():
             if not isinstance(value, str) or not value.strip():
                 raise ValidationError(f"{field_name} must be a non-empty string")
+        if not isinstance(self.prediction_horizon, int) or isinstance(
+            self.prediction_horizon, bool
+        ):
+            raise ValidationError("prediction_horizon must be an integer")
         if self.prediction_horizon < 1:
             raise ValidationError("prediction_horizon must be positive")
         dates = [
@@ -92,12 +96,20 @@ class ResearchSpec:
         ]
         if dates != sorted(dates) or len(set(dates)) != len(dates):
             raise ValidationError("research periods must be strictly chronological")
+        if not isinstance(self.significance_level, (int, float)) or isinstance(
+            self.significance_level, bool
+        ):
+            raise ValidationError("significance_level must be numeric")
         if not 0 < self.significance_level < 1:
             raise ValidationError("significance_level must be between 0 and 1")
         for field_name in ("transaction_cost_bps", "spread_bps", "slippage_bps"):
             value = getattr(self, field_name)
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise ValidationError(f"{field_name} must be numeric")
             if not math.isfinite(value) or value < 0:
                 raise ValidationError(f"{field_name} must be a finite non-negative number")
+        if not isinstance(self.max_candidates, int) or isinstance(self.max_candidates, bool):
+            raise ValidationError("max_candidates must be an integer")
         if self.max_candidates < 1 or self.max_candidates > 256:
             raise ValidationError("max_candidates must be between 1 and 256")
         if len(self.candidate_signals) > self.max_candidates:
@@ -134,6 +146,10 @@ class ResearchSpec:
             "known_confounders",
             "rejection_criteria",
         }
+        allowed = required | {"candidate_signals", "seed", "max_candidates"}
+        unknown = sorted(set(payload) - allowed)
+        if unknown:
+            raise ValidationError(f"unsupported fields: {', '.join(unknown)}")
         missing = sorted(required - payload.keys())
         if missing:
             raise ValidationError(f"missing required fields: {', '.join(missing)}")

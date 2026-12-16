@@ -34,3 +34,14 @@ def test_spec_rejects_unbounded_candidate_budget(research_spec: ResearchSpec) ->
     payload["max_candidates"] = 257
     with pytest.raises(ValidationError, match="max_candidates"):
         ResearchSpec.from_dict(payload)
+
+
+def test_spec_rejects_unknown_and_wrongly_typed_fields(research_spec: ResearchSpec) -> None:
+    payload = research_spec.to_dict()
+    payload["unexpected"] = "not part of the contract"
+    with pytest.raises(ValidationError, match="unsupported"):
+        ResearchSpec.from_dict(payload)
+    payload = research_spec.to_dict()
+    payload["prediction_horizon"] = "1"
+    with pytest.raises(ValidationError, match="integer"):
+        ResearchSpec.from_dict(payload)
