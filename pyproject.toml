@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quant-scientist"
+version = "0.1.0"
+description = "A reproducible, provenance-first quantitative research platform"
+readme = "README.md"
+requires-python = ">=3.13,<3.16"
+license = { text = "MIT" }
+authors = [{ name = "Krish Patel" }]
+dependencies = [
+  "duckdb>=1.1",
+  "numpy>=2.2",
+  "pandas>=2.2",
+  "pyarrow>=18",
+  "scikit-learn>=1.6",
+  "scipy>=1.14",
+]
+
+[project.optional-dependencies]
+dev = [
+  "hypothesis>=6.120",
+  "mypy>=1.15",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.9",
+]
+
+[project.scripts]
+qs = "quant_scientist.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["quant_scientist"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+exclude = ["^tests/"]
+
+[tool.coverage.run]
+branch = true
+source = ["quant_scientist"]
+
+[tool.coverage.report]
+exclude_lines = ["if TYPE_CHECKING:", "raise NotImplementedError"]
