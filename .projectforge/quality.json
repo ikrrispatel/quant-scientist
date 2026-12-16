@@ -58,7 +58,7 @@
     },
     "tests": {
       "status": "pass",
-      "evidence": ["tests", "coverage.xml"],
+      "evidence": ["tests", "reports/release-readiness.md"],
       "result": "Focused and integration tests pass; property tests cover normalization and numerical invariants."
     },
     "security": {

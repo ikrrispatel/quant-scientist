@@ -17,7 +17,7 @@ do not create work to fill a contribution target.
 | M08 | External integrations | yes | `tests/test_data.py`, `reports/data-access.md`, `references/LICENSE_REVIEW.md`; Stooq smoke blocked by provider JS challenge | `486953d` | committed | shared: adapters and provenance limitations are inseparable |
 | M09 | Error handling and observability | yes | `tests/test_registry.py`, `tests/test_engine.py` (`23 passed`) | `e91ec0c` | committed | shared: failed-attempt persistence is part of orchestration |
 | M10 | Security controls and threat remediation | yes | `tests/test_security.py`, `reports/security-scan.md`, `semgrep.yml` | `e4aae7b` | committed | shared: security evidence and CI enforcement are inseparable |
-| M11 | Unit testing | yes | `pytest -q` (`23 passed`), coverage XML | `e4aae7b` | committed | shared: test evidence and release docs are inseparable |
+| M11 | Unit testing | yes | `pytest -q` (`29 passed`), coverage result in `reports/release-readiness.md` | `e4aae7b` | committed | shared: test evidence and release docs are inseparable |
 | M12 | Integration testing | yes | `tests/test_cli.py` (`23 passed`) | `e91ec0c` | committed | shared: CLI integration is inseparable from the engine |
 | M13 | Property-based testing | yes | `tests/test_properties.py` (`21 passed`) | `75e83e0` | committed | shared: property checks ship with the numerical core |
 | M14 | Failure recovery and idempotency | yes | `tests/test_registry.py`, `tests/test_engine.py` | `e91ec0c` | committed | shared: deterministic rerun identity is part of persistence |
