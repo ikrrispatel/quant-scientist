@@ -7,28 +7,28 @@ do not create work to fill a contribution target.
 
 | ID | Milestone | Applicability rationale | Validation command/evidence | Commit | Status | Commit rationale |
 |---|---|---|---|---|---|---|
-| M01 | Architecture and specification | Flagship quantitative-research platform needs explicit scope, non-goals, data limits, and acceptance evidence. | `references/REFERENCE_ANALYSIS.md`, `references/LICENSE_REVIEW.md`, `.projectforge/PLAN.md` | `d0cf3a5` | committed | shared: scope docs and reference analysis are inseparable |
-| M02 | Core data structures | Hypotheses, splits, costs, dataset manifests, and result records are the platform's typed contracts. | `tests/test_domain.py` (`21 passed` full kernel run) | `75e83e0` | committed |
-| M03 | Domain models and invariants | Research validity depends on chronology, availability timestamps, immutable configurations, and bounded search. | `tests/test_domain.py`, `tests/test_features.py` (`future mutation` regression) | `75e83e0` | committed | shared: invariants are inseparable from typed contracts |
-| M04 | Algorithms and analytical methods | Feature engineering, baselines, ridge modeling, IC statistics, FDR, bootstrap, risk, and cost-aware backtests are core behavior. | `tests/test_features.py`, `tests/test_statistics.py`, `tests/test_backtest.py` (`21 passed` full kernel run) | `75e83e0` | committed |
-| M05 | Core implementation | End-to-end hypothesis-to-report workflow is the primary deliverable. | `tests/test_engine.py`, `tests/test_cli.py` |  | planned |
-| M06 | Persistence and migrations | SQLite registry and versioned dataset manifests make attempts and reruns durable. | `tests/test_registry.py` |  | planned |
-| M07 | API contracts and schemas | CLI/config JSON schema is the public contract; no network service is in scope. | `tests/test_domain.py`, `docs/USAGE.md` |  | planned |
-| M08 | External integrations | Stooq/FRED-compatible download adapters are optional, provenance-first integrations with no committed data. | `tests/test_data.py`, `references/LICENSE_REVIEW.md`; live provider smoke deferred to network-enabled validation |  | in_progress |
-| M09 | Error handling and observability | Failed experiments remain recorded with structured errors and logs. | `tests/test_registry.py`, `tests/test_engine.py` |  | planned |
-| M10 | Security controls and threat remediation | Safe config parsing, bounded workloads, no arbitrary code execution, artifact-path controls, and secret scans are required. | `tests/test_security.py`, Semgrep/Gitleaks reports |  | planned |
-| M11 | Unit testing | Numerical and financial invariants need focused deterministic tests. | `pytest -q` |  | planned |
-| M12 | Integration testing | A deterministic CLI run must create a registry record and report from fixture data. | `tests/test_cli.py` |  | planned |
-| M13 | Property-based testing | Portfolio accounting and split invariants benefit from generated-array tests; Hypothesis remains a test-only dependency. | `tests/test_properties.py` (`21 passed`) | `75e83e0` | committed |
-| M14 | Failure recovery and idempotency | Run identifiers/config hashes and recorded failures support safe reruns without silent loss. | `tests/test_registry.py`, `tests/test_engine.py` |  | planned |
-| M15 | Performance optimization | Vectorized feature and backtest paths are required; no premature accelerator dependency is required. | `benchmarks/benchmark.py` |  | planned |
-| M16 | Reproducible benchmarking | Benchmarks record hardware, software, scale, and command; claims stay local and bounded. | `reports/benchmark.md` |  | planned |
-| M17 | Frontend functionality | Not applicable: the project differentiates through a reproducible research CLI and generated analytical report, not a dashboard. | `docs/USAGE.md` |  | not_applicable |
-| M18 | Accessibility and browser validation | Not applicable: no browser UI is shipped; Markdown/CSV artifacts remain text-accessible. | `.projectforge/PLAN.md` |  | not_applicable |
-| M19 | Documentation and architecture guide | Research integrity, assumptions, limitations, sources, and interview evidence must be inspectable. | `README.md`, `docs/ARCHITECTURE.md`, `docs/WORKING_PAPER.md`, `reports/resume-evidence.md` |  | planned |
-| M20 | CI/CD and release automation | CI must run tests, lint, typing, security, and deterministic smoke research with least privilege. | `.github/workflows/ci.yml` |  | planned |
-| M21 | Independent review remediation | Scientific, engineering, security, and licensing review findings must be recorded and fixed before release. | `reports/independent-review.md` |  | planned |
-| M22 | Release preparation and publication evidence | Strict ProjectForge gate, clean history, license review, contribution report, and publication decision are required. | `.projectforge/quality.json`, `reports/release-readiness.md` |  | planned |
+| M01 | Architecture and specification | yes | `references/REFERENCE_ANALYSIS.md`, `references/LICENSE_REVIEW.md`, `.projectforge/PLAN.md` | `d0cf3a5` | committed | shared: scope docs and reference analysis are inseparable |
+| M02 | Core data structures | yes | `tests/test_domain.py` (`21 passed` full kernel run) | `75e83e0` | committed |
+| M03 | Domain models and invariants | yes | `tests/test_domain.py`, `tests/test_features.py` (`future mutation` regression) | `75e83e0` | committed | shared: invariants are inseparable from typed contracts |
+| M04 | Algorithms and analytical methods | yes | `tests/test_features.py`, `tests/test_statistics.py`, `tests/test_backtest.py` (`21 passed` full kernel run) | `75e83e0` | committed |
+| M05 | Core implementation | yes | `tests/test_engine.py`, `tests/test_cli.py` (`23 passed`) | `e91ec0c` | committed | shared: engine, CLI, and report are one end-to-end workflow |
+| M06 | Persistence and migrations | yes | `tests/test_registry.py` (`23 passed`) | `e91ec0c` | committed | shared: registry is inseparable from engine run identity |
+| M07 | API contracts and schemas | yes | `tests/test_domain.py`, `docs/USAGE.md` | `e91ec0c` | committed | shared: JSON contract is validated at the CLI boundary |
+| M08 | External integrations | yes | `tests/test_data.py`, `reports/data-access.md`, `references/LICENSE_REVIEW.md`; Stooq smoke blocked by provider JS challenge | `486953d` | committed | shared: adapters and provenance limitations are inseparable |
+| M09 | Error handling and observability | yes | `tests/test_registry.py`, `tests/test_engine.py` (`23 passed`) | `e91ec0c` | committed | shared: failed-attempt persistence is part of orchestration |
+| M10 | Security controls and threat remediation | yes | `tests/test_security.py`, `reports/security-scan.md`, `semgrep.yml` | `e4aae7b` | committed |
+| M11 | Unit testing | yes | `pytest -q` (`23 passed`), coverage XML | `e4aae7b` | committed | shared: test evidence and release docs are inseparable |
+| M12 | Integration testing | yes | `tests/test_cli.py` (`23 passed`) | `e91ec0c` | committed |
+| M13 | Property-based testing | yes | `tests/test_properties.py` (`21 passed`) | `75e83e0` | committed |
+| M14 | Failure recovery and idempotency | yes | `tests/test_registry.py`, `tests/test_engine.py` | `e91ec0c` | committed | shared: deterministic rerun identity is part of persistence |
+| M15 | Performance optimization | yes | `benchmarks/benchmark.py` | `e4aae7b` | committed | shared: benchmark is the measured optimization evidence |
+| M16 | Reproducible benchmarking | yes | `reports/benchmark.md` | `e4aae7b` | committed | shared: benchmark script and report are inseparable |
+| M17 | Frontend functionality | not_applicable | `docs/USAGE.md` |  | not_applicable |
+| M18 | Accessibility and browser validation | not_applicable | `.projectforge/PLAN.md` |  | not_applicable |
+| M19 | Documentation and architecture guide | yes | `README.md`, `docs/ARCHITECTURE.md`, `docs/WORKING_PAPER.md`, `reports/resume-evidence.md` | `e4aae7b` | committed | shared: documentation and verified fixture evidence ship together |
+| M20 | CI/CD and release automation | yes | `.github/workflows/ci.yml` | `e4aae7b` | committed |
+| M21 | Independent review remediation | yes | `reports/independent-review.md` |  | planned |
+| M22 | Release preparation and publication evidence | yes | `.projectforge/quality.json`, `reports/release-readiness.md` |  | planned |
 
 ## Commit contract
 
