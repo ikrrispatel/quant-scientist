@@ -9,8 +9,11 @@ from pathlib import Path
 from .data import fetch_stooq_to_parquet, load_csv, load_parquet
 from .domain import ValidationError, load_spec
 from .engine import run_experiment
+from .french_data import download_french_archive, load_french_daily_portfolios
 from .registry import ExperimentRegistry
 from .report import write_report
+from .returns_engine import run_return_experiment
+from .returns_report import write_return_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +41,22 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--start")
     fetch.add_argument("--end")
     fetch.add_argument("--output", required=True, type=Path)
+
+    fetch_french = subparsers.add_parser(
+        "fetch-french", help="download the restricted Kenneth French daily portfolio archive"
+    )
+    fetch_french.add_argument("--output", required=True, type=Path)
+
+    run_french = subparsers.add_parser(
+        "run-french", help="run a return-panel experiment on a local French archive"
+    )
+    run_french.add_argument("--data", required=True, type=Path, help="French TXT or ZIP archive")
+    run_french.add_argument("--spec", required=True, type=Path)
+    run_french.add_argument("--registry", type=Path, default=Path("data/quant_scientist.sqlite3"))
+    run_french.add_argument("--output", type=Path, default=Path("reports/french-research.md"))
+    run_french.add_argument("--start", required=True)
+    run_french.add_argument("--end", required=True)
+    run_french.add_argument("--weighting", choices=("value", "equal"), default="value")
     return parser
 
 
@@ -53,6 +72,33 @@ def main(argv: list[str] | None = None) -> int:
                 args.symbol, output=args.output, start=args.start, end=args.end
             )
             print(json.dumps(manifest.to_dict(), sort_keys=True))
+            return 0
+        if args.command == "fetch-french":
+            print(json.dumps(download_french_archive(args.output), sort_keys=True))
+            return 0
+        if args.command == "run-french":
+            spec = load_spec(args.spec)
+            frame, french_manifest = load_french_daily_portfolios(
+                args.data,
+                start=args.start,
+                end=args.end,
+                weighting=args.weighting,
+            )
+            with ExperimentRegistry(args.registry) as registry:
+                result = run_return_experiment(
+                    frame,
+                    spec,
+                    manifest=french_manifest.to_dict(),
+                    registry=registry,
+                    artifact_dir=args.output.parent / "french-research-artifacts",
+                )
+            write_return_report(result, args.output)
+            print(
+                json.dumps(
+                    {"experiment_id": result["experiment_id"], "report": str(args.output)},
+                    sort_keys=True,
+                )
+            )
             return 0
         spec = load_spec(args.spec)
         frame = (

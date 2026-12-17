@@ -23,6 +23,7 @@ jobs:
       - run: uv run mypy quant_scientist
       - run: uv run python examples/make_fixture.py --output /tmp/quant-scientist-fixture.csv
       - run: uv run qs run --data /tmp/quant-scientist-fixture.csv --spec examples/hypothesis.json --registry /tmp/quant-scientist.sqlite3 --output /tmp/quant-scientist-report.md --source synthetic-fixture
+      - run: uv run qs validate examples/french_hypothesis.json
   security:
     runs-on: ubuntu-latest
     steps:

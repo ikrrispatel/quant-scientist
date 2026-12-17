@@ -26,7 +26,7 @@ from .statistics import (
     spearman_ic,
 )
 
-CODE_VERSION = "0.2.0"
+CODE_VERSION = "0.3.0"
 
 
 def _json_safe(value: Any) -> Any:
