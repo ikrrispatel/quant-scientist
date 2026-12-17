@@ -28,4 +28,5 @@ Research date: 2026-12-16. The references were inspected as public repositories 
 | Factor tear sheets do not by themselves correct search multiplicity. | Benjamini–Hochberg FDR is applied across the candidate family. | `quant_scientist/statistics.py` |
 | Small IID confidence intervals overstate certainty for time series. | Moving block bootstrap and HAC-style mean testing are included. | `tests/test_statistics.py` |
 | Data source availability/licensing can be mistaken for redistribution permission. | Providers are adapters only; raw data is ignored, manifest records terms and limitations. | `references/LICENSE_REVIEW.md`, `.gitignore` |
+| Academic return files are not OHLCV bars and should not be reverse-engineered into fabricated prices. | The French portfolio path evaluates genuine daily returns directly, preserves provider checksums, and commits only aggregate evidence and charts. | `quant_scientist/french_data.py`, `quant_scientist/returns_engine.py`, `reports/french-data-access.md` |
 | Heavy platforms are difficult to reproduce locally. | No service, API key, GPU, or LLM is required for the core workflow. | `pyproject.toml`, CI smoke command |

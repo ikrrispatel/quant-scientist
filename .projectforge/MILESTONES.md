@@ -29,6 +29,10 @@ do not create work to fill a contribution target.
 | M20 | CI/CD and release automation | yes | `.github/workflows/ci.yml` | `e4aae7b` | committed | shared: CI and security enforcement ship together |
 | M21 | Independent review remediation | yes | `reports/independent-review.md` | `5300c5a` | committed | shared: scientific, persistence, resource, and CI remediation are reviewed together |
 | M22 | Release preparation and publication evidence | yes | `.projectforge/quality.json`, `reports/release-readiness.md` | `920a09f` | committed | release evidence records portfolio readiness and safe publication deferral |
+| M23 | Genuine financial data integration | yes | `quant_scientist/french_data.py`, `tests/test_french_data.py`, `reports/french-data-access.md` | `c64457d` | committed | provider parser, bounded ZIP handling, sentinel/missingness checks, and tests are inseparable |
+| M24 | Genuine-data experiment and research evidence | yes | `quant_scientist/returns_engine.py`, `tests/test_returns_engine.py`, `reports/french-research-report.md`, `reports/french-research-report.json` | `a76a949` | committed | return-panel engine, charts, machine-readable aggregate evidence, CLI, and reproducibility spec are inseparable |
+| M26 | Genuine-data independent review remediation | yes | `reports/independent-review.md`, `tests/test_cli.py`, `tests/test_returns_engine.py`, final gate output | `9899660` | committed | review findings on specification integrity, duplicate dates, parsing, assumptions, and CLI coverage are remediated together |
+| M25 | Public publication and profile synchronization | yes | `reports/profile-sync/`, GitHub repository, release, and contribution report |  | planned |
 
 ## Commit contract
 

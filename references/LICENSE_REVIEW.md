@@ -26,6 +26,7 @@ Research date: 2026-12-16. This is a source and dependency review, not legal adv
 - Stooq is useful for a personal/research fetch adapter, but third-party summaries of its terms indicate personal-use and redistribution restrictions. The repository therefore never commits Stooq files, does not bundle a dataset, and labels any downloaded result as user-held/provider-restricted. Users must review the provider's current terms before non-personal use.
 - FRED permits viewing/downloading and provides API terms, but individual series may have different owners/rights. The adapter records series IDs and source URLs, and the repository does not publish raw FRED observations.
 - Yahoo Finance is not used because provider terms and redistribution limits are difficult to reconcile with a public reproducibility repository. No `yfinance` dependency is added.
+- Kenneth French's Data Library explicitly permits academic-style summary statistics, charts, and figures but forbids redistribution of the data in any form. The repository therefore adds a local-only parser, records the source and checksums, commits only aggregate research results and charts, and never commits the archive or row-level observations.
 - SEC EDGAR public APIs are a future extension for fundamentals; point-in-time/restatement semantics and rate-limit compliance would require a separate release.
 
 ## Project-owned code and dependencies

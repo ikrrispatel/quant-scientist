@@ -15,24 +15,24 @@ Hypothesis, pytest, Ruff, mypy, Semgrep, Gitleaks, GitHub Actions.
 
 ## Evidence-backed XYZ bullets
 
-- Built a typed hypothesis-to-report research pipeline that evaluated 4
-  candidates across 960 synthetic OHLCV rows and 3 symbols, measured by the
-  committed fixture report, with chronological 393/195/303 train/validation/
-  test partitions and immutable config hashes.
-- Implemented 5 point-in-time OHLCV features and a next-session open-to-close
-  cost model charging 7 bps total across transaction, spread, and slippage
-  components; evidence: `reports/fixture-research-report.md` and the backtest
-  tests.
-- Added moving-block bootstrap, HAC/date-level dependence-aware inference, and
-  Benjamini-Hochberg FDR correction; the 4-candidate fixture family produced no
-  FDR rejections, which is recorded as a negative result in the JSON report.
-- Recorded 4 completed candidate attempts in SQLite and reproduced experiment
-  ID `646341770814d1ff66c0` for the final code/spec/data/provenance boundary;
-  evidence: the registry and engine tests.
+- Built a provenance-first return-panel research path that ingested 25 genuine
+  Kenneth French characteristic portfolios across 100,600 non-missing daily
+  observations from 2010-01-04 through 2025-12-31, with source and selected-data
+  SHA-256 checksums; evidence: `reports/french-data-access.md`.
+- Evaluated 7 pre-registered momentum, reversal, volatility, ranking, and
+  random-control hypotheses across 42,550/25,150/31,350 chronological
+  train/validation/held-out rows; the validation-selected momentum strategy
+  returned -0.277 held-out Sharpe, -26.5% net return, and -40.5% max drawdown
+  after stated costs; evidence: `reports/french-research-report.json`.
+- Applied date-level HAC inference, moving-block bootstrap intervals, and
+  Benjamini-Hochberg FDR correction: all 7 candidates failed the 0.05 FDR
+  threshold, a documented negative finding rather than a profitability claim.
+- Compared against an equal-weight long baseline (0.595 held-out Sharpe) and a
+  train-only ridge model (0.254 held-out Sharpe), while recording 7 candidate
+  attempts in SQLite and immutable experiment ID `545553b66fe20a163cbe`.
 - Measured feature construction at 0.014089 seconds and backtest execution at
-  0.081938 seconds on 40,000 synthetic rows across 8 symbols on local Apple
-  ARM64 hardware; evidence: `reports/benchmark.md`. No production-scale claim
-  is implied.
+  0.081938 seconds on 40,000 synthetic rows across 8 symbols; evidence:
+  `reports/benchmark.md`. No production-scale claim is implied.
 
 ## ATS keywords
 

@@ -5,7 +5,7 @@
 - Project: QuantScientist
 - Domain: quantitative research / machine learning research
 - Complexity: flagship
-- Core question: do interpretable daily price/volume signals retain out-of-sample predictive value after chronological controls and realistic costs?
+- Core question: do interpretable daily price/volume or return-panel signals retain out-of-sample predictive value after chronological controls and realistic costs?
 - Non-goals: live trading, broker access, investment advice, a generic chatbot, fabricated or committed market data, and an unbounded strategy search.
 
 ## Portfolio differentiation
@@ -28,8 +28,8 @@
 
 - Python 3.13+ with NumPy, pandas, SciPy, scikit-learn, PyArrow, DuckDB, and Hypothesis. Dependencies are explicit and lockable with uv.
 - SQLite is the small local experiment registry; Parquet is the dataset artifact format; DuckDB is an optional analytical reader, not a required service.
-- Stooq is a fetch adapter only and is not redistributed. FRED-compatible CSV is supported for macro series, subject to the provider's terms. CI uses deterministic fixtures.
-- Reports are Markdown/JSON/CSV artifacts to keep the analytical interface inspectable and accessible without a browser.
+- Stooq is a fetch adapter only and is not redistributed. FRED-compatible CSV is supported for macro series, subject to the provider's terms. Kenneth French daily portfolio returns are supported through a direct return-panel path; the provider archive is never committed or redistributed. CI uses deterministic fixtures.
+- Reports are Markdown/JSON/SVG artifacts to keep the analytical interface inspectable and accessible without a browser.
 
 ## Quality commands
 

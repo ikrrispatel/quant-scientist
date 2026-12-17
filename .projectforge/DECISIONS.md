@@ -19,3 +19,11 @@ Candidate-level screening uses Benjamini–Hochberg false-discovery-rate control
 ## D005 — Provider data is never committed
 
 The repository ships only tiny synthetic fixtures labeled as smoke tests. Real-source downloads write to a user-selected ignored directory, with source URL, retrieval time, license note, and SHA-256 in the manifest.
+
+## D006 — Direct return-panel path for restricted academic data
+
+The Kenneth French daily portfolio file contains genuine returns but not
+OHLCV bars and forbids redistribution. QuantScientist therefore evaluates the
+returns directly instead of fabricating prices, stores only aggregate results,
+charts, source metadata, and checksums, and leaves the raw archive in a
+user-selected path.

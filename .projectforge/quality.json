@@ -7,7 +7,13 @@
       "id": "hypothesis-to-report",
       "description": "A typed research specification produces an inspectable Markdown and JSON report with provenance, held-out results, baselines, robustness, and limitations.",
       "status": "pass",
-      "evidence": ["examples/hypothesis.json", "reports/fixture-research-report.md", "reports/fixture-research-report.json"]
+      "evidence": ["examples/french_hypothesis.json", "reports/french-research-report.md", "reports/french-research-report.json"]
+    },
+    {
+      "id": "genuine-data-panel",
+      "description": "A licensed real-data return panel is downloaded through a documented provider path, checksum-recorded, evaluated without fabricating OHLCV, and kept out of Git when redistribution is restricted.",
+      "status": "pass",
+      "evidence": ["quant_scientist/french_data.py", "reports/french-data-access.md", "reports/french-research-report.json"]
     },
     {
       "id": "point-in-time-validation",
@@ -19,7 +25,7 @@
       "id": "statistical-rigor",
       "description": "Candidate evaluation includes information coefficients, block bootstrap, dependence-aware inference, and Benjamini-Hochberg correction.",
       "status": "pass",
-      "evidence": ["quant_scientist/statistics.py", "quant_scientist/engine.py", "reports/fixture-research-report.json"]
+      "evidence": ["quant_scientist/statistics.py", "quant_scientist/returns_engine.py", "reports/french-research-report.json"]
     },
     {
       "id": "research-memory",
@@ -31,7 +37,7 @@
       "id": "negative-results-and-robustness",
       "description": "Negative controls, model baselines, cost sensitivity, volatility regimes, and limitations are reported explicitly.",
       "status": "pass",
-      "evidence": ["quant_scientist/robustness.py", "reports/fixture-research-report.md", "tests/test_engine.py"]
+      "evidence": ["quant_scientist/robustness.py", "reports/french-research-report.md", "tests/test_returns_engine.py"]
     },
     {
       "id": "secure-reproducible-delivery",
@@ -78,7 +84,7 @@
     },
     "documentation": {
       "status": "pass",
-      "evidence": ["README.md", "docs/ARCHITECTURE.md", "docs/USAGE.md", "docs/WORKING_PAPER.md"],
+      "evidence": ["README.md", "docs/ARCHITECTURE.md", "docs/USAGE.md", "docs/WORKING_PAPER.md", "reports/french-data-access.md"],
       "result": "Architecture, usage, research protocol, provenance, and limitations are documented."
     },
     "ci": {
@@ -88,8 +94,8 @@
     },
     "domain_validation": {
       "status": "pass",
-      "evidence": ["reports/fixture-research-report.md", "reports/data-access.md", "tests/test_engine.py"],
-      "result": "The deterministic synthetic fixture exercises the full research workflow; external data-access limitations are documented."
+      "evidence": ["reports/french-research-report.md", "reports/french-data-access.md", "tests/test_returns_engine.py"],
+      "result": "The genuine French portfolio panel exercises the return-specific research workflow; aggregate results and provider restrictions are documented."
     }
   },
   "critical_findings": [],

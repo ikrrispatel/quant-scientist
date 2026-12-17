@@ -7,7 +7,7 @@ or a polished chart to decide whether the evidence is valid.
 The core workflow is:
 
 ```text
-JSON hypothesis → validated OHLCV data → point-in-time features
+JSON hypothesis → validated OHLCV or return-panel data → point-in-time features
 → chronological train/validation/test → interpretable candidates
 → cost-aware next-session backtest → IC/HAC/bootstrap/FDR analysis
 → immutable SQLite run record + Markdown/JSON report
@@ -45,6 +45,30 @@ Stooq data is not bundled or redistributed. The generated report is a
 historical research artifact, not investment advice or a claim of future
 returns.
 
+## Genuine-data validation
+
+The repository also contains a returns-panel adapter for Kenneth French's
+25 value-weighted size/book-to-market portfolios. The raw provider archive is
+not committed because the provider permits academic summaries, charts, and
+figures but forbids redistribution of the data. Reproduce the local run with:
+
+```bash
+uv run qs fetch-french --output /tmp/qs-25-portfolios.zip
+uv run qs run-french \
+  --data /tmp/qs-25-portfolios.zip \
+  --spec examples/french_hypothesis.json \
+  --start 2010-01-01 \
+  --end 2025-12-31 \
+  --registry /tmp/qs-french-research.sqlite3 \
+  --output reports/french-research-report.md
+```
+
+The validated aggregate result is in
+[reports/french-research-report.md](reports/french-research-report.md), with
+machine-readable metrics and SVG visualizations beside it. It covers 25
+portfolios and 100,600 non-missing observations from 2010-01-04 through
+2025-12-31. The raw archive remains user-held.
+
 ## What is tested
 
 - strict machine-readable hypothesis validation and deterministic hashes;
@@ -54,6 +78,8 @@ returns.
 - Pearson/Spearman IC, HAC mean tests, moving-block bootstrap, and BH-FDR;
 - train-only model standardization, immutable run IDs, failed-attempt retention,
   CLI integration, and resource-limited config loading;
+- restricted-provider return-panel ingestion, next-session portfolio signals,
+  dependence-aware FDR results, aggregate charts, and real-data reproducibility;
 - property-based risk-metric invariants and a reproducible local benchmark.
 
 ```bash
