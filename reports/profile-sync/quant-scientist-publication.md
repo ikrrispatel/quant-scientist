@@ -27,8 +27,8 @@ workspace proposal at `../../reports/profile-sync/quant-scientist-proposal.md`.
 ## Contribution evidence
 
 The authoritative local report is `../../reports/contributions/2026-12-16.md`.
-It records GitHub calendar totals of 41 today, 39 yesterday, 170 in the
-seven-day window, and 506 in the trailing 365-day profile window. Local commits
+It records GitHub calendar totals of 46 today, 39 yesterday, 175 in the
+seven-day window, and 511 in the trailing 365-day profile window. Local commits
 are reconciled against published default branches rather than treated as
 contributions automatically.
 
