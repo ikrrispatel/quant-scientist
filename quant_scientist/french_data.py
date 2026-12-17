@@ -101,7 +101,9 @@ def _source_text(path: Path) -> tuple[str, str]:
                     raise ValidationError("ZIP does not contain one 25-portfolio daily file")
                 info = archive.getinfo(candidates[0])
                 if info.file_size > MAX_ARCHIVE_BYTES:
-                    raise ValidationError("Kenneth French text file exceeds the 64 MiB safety limit")
+                    raise ValidationError(
+                        "Kenneth French text file exceeds the 64 MiB safety limit"
+                    )
                 payload = archive.read(candidates[0])
         except zipfile.BadZipFile as exc:
             raise ValidationError("Kenneth French input is not a valid ZIP archive") from exc
@@ -117,10 +119,17 @@ def _parse_section(lines: list[str], marker: str) -> list[list[str]]:
     except StopIteration as exc:
         raise ValidationError(f"Kenneth French file missing section: {marker}") from exc
     rows: list[list[str]] = []
-    for line in lines[marker_index + 3 :]:
+    for line in lines[marker_index + 1 :]:
         if not line.strip():
-            break
+            if rows:
+                break
+            continue
         fields = line.split()
+        if not rows and len(fields) == len(PORTFOLIO_NAMES) + 1 and fields[0].isdigit():
+            rows.append(fields)
+            continue
+        if not rows:
+            continue
         if len(fields) != len(PORTFOLIO_NAMES) + 1:
             raise ValidationError("Kenneth French daily row has an unexpected column count")
         rows.append(fields)
@@ -150,12 +159,18 @@ def load_french_daily_portfolios(
     rows = _parse_section(text.splitlines(), marker)
     wide = pd.DataFrame(rows, columns=["timestamp", *PORTFOLIO_NAMES])
     wide["timestamp"] = pd.to_datetime(wide["timestamp"], format="%Y%m%d", utc=True)
+    if wide["timestamp"].duplicated().any():
+        raise ValidationError("Kenneth French daily section contains duplicate dates")
     wide = wide[(wide["timestamp"] >= start_date) & (wide["timestamp"] <= end_date)].copy()
     if wide.empty:
         raise ValidationError("French data selection contains no observations")
     for name in PORTFOLIO_NAMES:
-        values = pd.to_numeric(wide[name], errors="coerce")
-        wide[name] = values.mask(values <= -99.0) / 100.0
+        raw_values = wide[name].astype(str)
+        values = pd.to_numeric(raw_values, errors="coerce")
+        if values.isna().any():
+            raise ValidationError(f"Kenneth French column {name} contains malformed values")
+        missing_mask = values.isin((-99.99, -999.0))
+        wide[name] = values.mask(missing_mask) / 100.0
     missing = int(wide[list(PORTFOLIO_NAMES)].isna().sum().sum())
     long = wide.melt(id_vars=["timestamp"], var_name="symbol", value_name="asset_return")
     long = long.dropna(subset=["asset_return"]).sort_values(["symbol", "timestamp"], kind="stable")

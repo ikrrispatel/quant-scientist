@@ -54,7 +54,10 @@ def render_return_report(result: dict[str, Any]) -> str:
             "- Cross-sectional momentum: the within-date percentile rank of Momentum(60), centered at zero.",
             "- Positions: sign(signal), with daily turnover costs of "
             f"{spec['transaction_cost_bps']} + {spec['spread_bps']} + {spec['slippage_bps']} bps.",
+            f"- Predictors are the specification's declared features: {', '.join(result['predictors'])}.",
             "- Inference: date-level cross-sectional information coefficients with HAC mean tests; confidence intervals use moving-block bootstrap; candidate p-values use Benjamini-Hochberg FDR.",
+            "- BH caveat: the fixed candidate family contains related signals; arbitrary dependence among candidate p-values is not modeled.",
+            "- Partition convention: each train/validation/test backtest starts flat, so initial entry turnover is charged; borrow, financing, and market impact are excluded.",
             "",
             "## Experimental design",
             "",

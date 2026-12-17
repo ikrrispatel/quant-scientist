@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, cast
 
@@ -43,9 +44,23 @@ DEFAULT_RETURN_CANDIDATES = (
     "low_volatility",
     "random_control",
 )
+CANDIDATE_FEATURE_REQUIREMENTS = {
+    "momentum_5": {"momentum_5"},
+    "momentum_20": {"momentum_20"},
+    "mean_reversion_5": {"momentum_5"},
+    "volatility_scaled_momentum": {"volatility_scaled_momentum"},
+    "cross_sectional_momentum_60": {"rank_momentum_60"},
+    "low_volatility": {"rank_low_volatility"},
+    "random_control": set(),
+}
 
 
-def build_return_features(frame: pd.DataFrame, *, seed: int = 7) -> pd.DataFrame:
+def build_return_features(
+    frame: pd.DataFrame,
+    *,
+    feature_names: Iterable[str] = RETURN_FEATURES,
+    seed: int = 7,
+) -> pd.DataFrame:
     """Build lagged return features and a next-session target."""
 
     required = {"timestamp", "symbol", "asset_return"}
@@ -59,10 +74,18 @@ def build_return_features(frame: pd.DataFrame, *, seed: int = 7) -> pd.DataFrame
     if data.isna().any().any() or not np.isfinite(data["asset_return"].to_numpy()).all():
         raise ValidationError("return panel contains invalid values")
     data = data.sort_values(["symbol", "timestamp"], kind="stable").reset_index(drop=True)
+    if data.duplicated(["timestamp", "symbol"]).any():
+        raise ValidationError("return panel contains duplicate symbol/date rows")
+    requested = tuple(feature_names)
+    unknown_features = sorted(set(requested) - set(RETURN_FEATURES))
+    if unknown_features:
+        raise ValidationError(f"unsupported return features: {', '.join(unknown_features)}")
     grouped = data.groupby("symbol", sort=False)["asset_return"]
     data["target_timestamp"] = data.groupby("symbol", sort=False)["timestamp"].shift(-1)
     data["execution_timestamp"] = data["target_timestamp"]
     data["target_return"] = grouped.shift(-1)
+    if (data["target_timestamp"].notna() & (data["target_timestamp"] <= data["timestamp"])).any():
+        raise ValidationError("return target timestamp must be strictly after signal timestamp")
     for window in (5, 20, 60):
         data[f"momentum_{window}"] = grouped.transform(
             lambda values, size=window: values.rolling(size, min_periods=size).sum()
@@ -175,7 +198,7 @@ def _metrics_for_signal(
 
 
 def _ridge_result(splits: dict[str, pd.DataFrame], spec: ResearchSpec) -> dict[str, Any]:
-    feature_names = list(RETURN_FEATURES)
+    feature_names = list(spec.predictors)
     train = splits["train"].dropna(subset=[*feature_names, "target_return"])
     validation = splits["validation"].dropna(subset=[*feature_names, "target_return"])
     test = splits["test"].dropna(subset=[*feature_names, "target_return"])
@@ -303,6 +326,22 @@ def run_return_experiment(
             f"research universe symbols absent from return panel: {', '.join(missing_symbols)}"
         )
     data = frame[frame["symbol"].isin(requested_symbols)].copy()
+    if spec.prediction_horizon != 1:
+        raise ValidationError("return-panel execution currently supports prediction_horizon=1 only")
+    if spec.target_variable != "next_daily_portfolio_return":
+        raise ValidationError("return-panel target_variable must be 'next_daily_portfolio_return'")
+    requested_features = tuple(spec.predictors)
+    required_features = set().union(
+        *(
+            CANDIDATE_FEATURE_REQUIREMENTS.get(candidate, set())
+            for candidate in spec.candidate_signals
+        )
+    )
+    missing_features = sorted(required_features - set(requested_features))
+    if missing_features:
+        raise ValidationError(
+            "spec.predictors must include candidate features: " + ", ".join(missing_features)
+        )
     run_id = _run_id(spec, manifest)
     existing = registry.start_run(
         run_id, spec.config_hash(), spec.to_dict(), manifest["selected_data_sha256"]
@@ -312,11 +351,8 @@ def run_return_experiment(
     if existing and existing["status"] == "running":
         raise ValidationError(f"experiment {run_id} is already running")
     try:
-        features = build_return_features(data, seed=spec.seed)
-        usable = usable_rows(
-            features,
-            tuple(name for name in RETURN_FEATURES if name in features),
-        )
+        features = build_return_features(data, feature_names=requested_features, seed=spec.seed)
+        usable = usable_rows(features, requested_features)
         splits = _split(usable, spec)
         if any(splits[name].empty for name in ("train", "validation", "test")):
             raise ValidationError("return experiment partitions must all contain usable rows")
@@ -381,21 +417,23 @@ def run_return_experiment(
             "code_fingerprint": _code_fingerprint(),
             "spec": spec.to_dict(),
             "spec_hash": spec.config_hash(),
+            "predictors": list(spec.predictors),
             "dataset": manifest,
             "split_counts": {name: len(partition) for name, partition in splits.items()},
             "selected_candidate": selected,
             "candidate_results": candidates,
             "hypotheses": [
-                "Short-horizon momentum and mean reversion in daily characteristic portfolios.",
-                "Volatility scaling improves risk-adjusted out-of-sample performance.",
-                "Cross-sectional ranking separates next-session portfolio returns.",
-                "A regularized linear model improves on simple pre-registered signals.",
+                spec.research_question,
+                f"Expected relationship: {spec.expected_relationship}",
+                f"Null hypothesis: {spec.null_hypothesis}",
+                f"Pre-registered candidate family: {', '.join(spec.candidate_signals)}",
             ],
             "multiple_testing": {
                 "method": "Benjamini-Hochberg",
                 "q": spec.significance_level,
                 "family_size": len(completed),
                 "p_value_source": "date-level cross-sectional IC HAC tests",
+                "dependence_assumption": "BH is applied to the fixed candidate family; arbitrary dependence among related candidates is not modeled.",
             },
             "baseline": {
                 "name": "equal_weight_long",
@@ -420,6 +458,8 @@ def run_return_experiment(
                 "French Data Library portfolios inherit CRSP/Compustat construction, delisting, and formation rules described by the provider.",
                 "The source forbids redistribution; only aggregate results, charts, provenance, and checksums are committed.",
                 "The sign-based daily backtest is a research approximation and does not model market impact, borrow fees, or intraday execution.",
+                "Each chronological partition starts from a flat position, so the first held-out entry incurs turnover cost; borrow, financing, and market-impact costs are not modeled.",
+                "Benjamini-Hochberg is applied to a fixed family of related candidate p-values; arbitrary candidate dependence is not modeled beyond the date-level HAC inference.",
                 "Historical portfolio returns are not a promise of future returns or investment advice.",
             ],
         }

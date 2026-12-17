@@ -4,10 +4,10 @@
 
 ## Research hypotheses
 
-- Short-horizon momentum and mean reversion in daily characteristic portfolios.
-- Volatility scaling improves risk-adjusted out-of-sample performance.
-- Cross-sectional ranking separates next-session portfolio returns.
-- A regularized linear model improves on simple pre-registered signals.
+- Do pre-registered momentum, reversal, volatility, and cross-sectional signals predict next-session returns across 25 Kenneth French characteristic portfolios?
+- Expected relationship: Short-horizon momentum and cross-sectional ranking may be unstable; volatility scaling may improve risk-adjusted performance but is not expected to guarantee positive returns.
+- Null hypothesis: Each candidate has zero next-session predictive value after chronological evaluation and multiple-testing correction.
+- Pre-registered candidate family: momentum_5, momentum_20, mean_reversion_5, volatility_scaled_momentum, cross_sectional_momentum_60, low_volatility, random_control
 
 ## Dataset provenance
 
@@ -32,11 +32,14 @@ For portfolio i on date t, the target is the next observed daily simple return r
 - Volatility-scaled momentum: Momentum(20) / rolling standard deviation(20).
 - Cross-sectional momentum: the within-date percentile rank of Momentum(60), centered at zero.
 - Positions: sign(signal), with daily turnover costs of 5.0 + 1.0 + 1.0 bps.
+- Predictors are the specification's declared features: momentum_5, momentum_20, momentum_60, realized_vol_20, volatility_scaled_momentum, rank_momentum_60, rank_low_volatility.
 - Inference: date-level cross-sectional information coefficients with HAC mean tests; confidence intervals use moving-block bootstrap; candidate p-values use Benjamini-Hochberg FDR.
+- BH caveat: the fixed candidate family contains related signals; arbitrary dependence among candidate p-values is not modeled.
+- Partition convention: each train/validation/test backtest starts flat, so initial entry turnover is charged; borrow, financing, and market impact are excluded.
 
 ## Experimental design
 
-- Experiment ID: `a7a12bbf80931006b24a`
+- Experiment ID: `545553b66fe20a163cbe`
 - Spec SHA-256: `b50336ed08477447fbbf02305d0c2c2a5d90da922638ecf8d2fdbb5623e5a0af`
 - Train / validation / held-out rows: 42550 / 25150 / 31350
 - Number of evaluated candidates: 7
@@ -87,10 +90,12 @@ Volatility regime status: `computed`.
 - French Data Library portfolios inherit CRSP/Compustat construction, delisting, and formation rules described by the provider.
 - The source forbids redistribution; only aggregate results, charts, provenance, and checksums are committed.
 - The sign-based daily backtest is a research approximation and does not model market impact, borrow fees, or intraday execution.
+- Each chronological partition starts from a flat position, so the first held-out entry incurs turnover cost; borrow, financing, and market-impact costs are not modeled.
+- Benjamini-Hochberg is applied to a fixed family of related candidate p-values; arbitrary candidate dependence is not modeled beyond the date-level HAC inference.
 - Historical portfolio returns are not a promise of future returns or investment advice.
 
 ## Visualizations and reproducibility
 
 - Visualizations: `reports/french-research-artifacts/held-out-equity-curves.svg` and `reports/french-research-artifacts/held-out-sharpe-by-hypothesis.svg`.
 - Download the provider archive with `uv run qs fetch-french --output /tmp/qs-25-portfolios.zip`, then rerun the documented `qs run-french` command. The raw archive is intentionally not committed.
-- Code fingerprint: `e759bc353af33f41d9dc4cf68a6ead654c7dad555fb1863183bf2a473194234f`.
+- Code fingerprint: `3e587f4409f11abaa4d6541e25b7d83e1d1724a7aee72791a63e0274546b3464`.
