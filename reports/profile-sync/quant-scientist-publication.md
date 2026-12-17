@@ -9,7 +9,8 @@ Validation date: 2026-12-17 UTC
 - Repository visibility: public
 - Profile README: [ikrrispatel/ikrrispatel](https://github.com/ikrrispatel/ikrrispatel)
 - Profile synchronization commit: `dfe5fa7`
-- Verified Actions run: [49982418997](https://github.com/ikrrispatel/quant-scientist/actions/runs/49982418997) — success
+- Verified Actions run: [49983867597](https://github.com/ikrrispatel/quant-scientist/actions/runs/49983867597) — success
+- CI remediation: commit `53a078e` gives the Gitleaks job full history for multi-commit push ranges.
 
 ## Metadata applied
 

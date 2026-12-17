@@ -44,7 +44,8 @@ and contribution evidence are all recorded below:
 
 - Repository: [ikrrispatel/quant-scientist](https://github.com/ikrrispatel/quant-scientist)
 - Release: [v0.3.0](https://github.com/ikrrispatel/quant-scientist/releases/tag/v0.3.0)
-- Passing Actions run for the validated code and workflow: [49982418997](https://github.com/ikrrispatel/quant-scientist/actions/runs/49982418997)
+- Passing Actions run for the validated code and workflow: [49983867597](https://github.com/ikrrispatel/quant-scientist/actions/runs/49983867597)
+- CI remediation: commit `53a078e` gives the Gitleaks job full history so multi-commit push ranges are scanned rather than failing on a shallow checkout.
 - Profile README synchronization: [ikrrispatel/ikrrispatel](https://github.com/ikrrispatel/ikrrispatel), commit `dfe5fa7`
 - Contribution evidence: `../../reports/contributions/2026-12-16.md`; GitHub calendar reports 41 today, 39 yesterday, 170 in the seven-day window, and 506 in the trailing year.
 
