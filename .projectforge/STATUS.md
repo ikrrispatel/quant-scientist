@@ -1,9 +1,12 @@
 # Project status
 
-- Phase: genuine-data research complete; publication preparation in progress
-- Current objective: independently review the real-data extension, complete publication metadata, and publish only aggregate evidence
+- Phase: publication complete
+- Current objective: maintain the published v0.3.0 research artifact and preserve reproducible aggregate evidence
 - Classification: flagship quantitative research / ML research
-- Last validation: milestone history includes `d0cf3a5`, `b5fb245`, `75e83e0`, `e91ec0c`, `486953d`, `e4aae7b`, `da91be2`, `edef56f`, `7a74ff3`, `42e8221`, `5300c5a`, `920a09f`, `6353d80`, `0fb433f`, `01ac697`, `22a5968`, `c64457d`, `a76a949`, and `9899660`; 36 tests passed; Ruff, format check, and mypy passed; real-data report covers 25 portfolios and 100,600 observations with zero missing values in the selected panel; GitHub keyring authentication is verified as `ikrrispatel`; Graphify rebuilt 454 nodes / 1062 edges
-- Open blockers: final publication/CI/profile verification remain; raw French data cannot be redistributed and remains outside Git
-- Next action: update release and profile-sync evidence, create the public repository, verify CI and release, then run publication-stage gates
+- Last validation: publication-stage manifest and ProjectForge gate passed after all 25 applicable milestones were terminal; 36 tests passed with 76% total coverage; Ruff, format check, mypy, Gitleaks, Trivy, and repository-local Semgrep passed; genuine French panel covers 25 portfolios and 100,600 observations from 2010-01-04 through 2025-12-31 with zero missing values; selected held-out momentum result is negative and all seven candidates fail FDR correction; GitHub Actions run [49982418997](https://github.com/ikrrispatel/quant-scientist/actions/runs/49982418997) passed; Graphify rebuilt 454 nodes / 1062 edges
+- Publication evidence: [public repository](https://github.com/ikrrispatel/quant-scientist), [v0.3.0 release](https://github.com/ikrrispatel/quant-scientist/releases/tag/v0.3.0), profile synchronization commit `dfe5fa7` in [ikrrispatel/ikrrispatel](https://github.com/ikrrispatel/ikrrispatel), and `../../reports/contributions/2026-12-16.md` recording 41 contributions today, 39 yesterday, 170 in seven days, and 506 in the trailing year
+- Milestone history: `d0cf3a5`, `b5fb245`, `75e83e0`, `e91ec0c`, `486953d`, `e4aae7b`, `da91be2`, `edef56f`, `7a74ff3`, `42e8221`, `5300c5a`, `920a09f`, `6353d80`, `0fb433f`, `01ac697`, `22a5968`, `c64457d`, `a76a949`, `9899660`, `160d90d`
+- Publication ledger closure: `160d90d` records the public release and profile synchronization; this status commit closes M25 and records the final gate evidence
+- Open limitations: the raw French archive cannot be redistributed and remains outside Git; BH correction assumes a fixed declared family and does not model arbitrary candidate dependence; the sign-based backtest omits borrow, financing, market-impact, and other execution costs; GitHub Actions has non-failing Node.js 20 deprecation annotations for third-party actions
+- Next action: continue maintenance only through new, evidence-backed research or fixes; do not alter the published negative finding without a new reproducible experiment
 - Activated tools: Serena (instructions read), Graphify, native web research, uv, Ruff, pytest, Semgrep, Gitleaks, Trivy, Hyperfine, GitHub CLI (keyring authentication verified)
