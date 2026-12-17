@@ -1,5 +1,5 @@
 {
-  "stage": "portfolio",
+  "stage": "publication",
   "domain": "quantitative research",
   "complexity": "flagship",
   "acceptance_criteria": [
@@ -100,7 +100,7 @@
   },
   "critical_findings": [],
   "publication_approval": {
-    "status": "pending",
+    "status": "approved",
     "record": "reports/release-readiness.md"
   }
 }
